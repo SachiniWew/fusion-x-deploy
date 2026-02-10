@@ -1,0 +1,17 @@
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+Pillow>=9.0.0
+numpy>=1.24.0
+tqdm>=4.65.0
+matplotlib>=3.7.0
+scikit-learn>=1.2.0
+seaborn>=0.12.0
+scipy>=1.10.0
+flask==3.0.3
+flask-cors==5.0.0
+torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+transformers>=4.45.0
+datasets  # For any COCO streaming
+accelerate
+scipy matplotlib seaborn  # For compare_backend_symmetric.py plots

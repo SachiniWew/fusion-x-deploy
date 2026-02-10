@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUSION-X: Multimodal Agent Communication</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="hero-header">
+        <div class="container">
+            <h1 class="main-title">FUSION-X</h1>
+            <p class="subtitle">Unified Bimodal Representation for Cross-Modal Agent Communication</p>
+            <div class="research-question">
+                <p>"How can multiple agents share and use a <span class="highlight">common multimodal representation space</span> to communicate and coordinate better?"</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+        <button class="tab active" onclick="showTab('demo')">Live Demo</button>
+        <button class="tab" onclick="showTab('metrics')">Evaluation Metrics</button>
+    </nav>
+
+    <!-- Demo Tab -->
+    <section id="demo-tab" class="tab-content active">
+        <div class="container">
+            <h2 class="section-title">Interactive Referential Game</h2>
+            
+            <!-- Game Instructions -->
+            <div class="game-instructions">
+                <h3>How the Referential Game Works</h3>
+                <div class="instruction-grid">
+                    <div class="instruction-step">
+                        <span class="step-number">1</span>
+                        <p>Upload a target image and 3 distractor images</p>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-number">2</span>
+                        <p>Provide a text description of the target</p>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-number">3</span>
+                        <p>Both systems try to identify the correct image</p>
+                    </div>
+                    <div class="instruction-step">
+                        <span class="step-number">4</span>
+                        <p>See live coordination accuracy for each system</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="upload-section">
+                <h3>Upload Images</h3>
+                <div class="upload-grid">
+                    <div class="upload-box">
+                        <label for="targetImage">Target Image</label>
+                        <input type="file" id="targetImage" accept="image/*" onchange="handleImageUpload(event, 'target')">
+                        <div id="targetPreview" class="image-preview"></div>
+                    </div>
+                    <div class="upload-box">
+                        <label>Distractor Images (3 required)</label>
+                        <input type="file" id="distractorImages" accept="image/*" multiple onchange="handleImageUpload(event, 'distractors')">
+                        <div id="distractorsPreview" class="image-preview-grid"></div>
+                    </div>
+                </div>
+                
+                <div class="caption-input">
+                    <label for="captionText">Target Description:</label>
+                    <input type="text" id="captionText" placeholder="E.g., A red apple on a white plate" />
+                </div>
+                
+                <button id="playGameBtn" class="btn-primary" onclick="playGame()">Start Game</button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="gameResults" class="results-section" style="display: none;">
+                <h3>Game Results</h3>
+                
+                <!-- Accuracy Display -->
+                <div class="accuracy-row">
+                    <div class="accuracy-card baseline-card">
+                        <h4>Baseline (Concatenation)</h4>
+                        <div class="accuracy-value" id="baselineAccuracy">0%</div>
+                        <p class="accuracy-label">Coordination Accuracy</p>
+                        <p class="games-count" id="baselineGames">0/0 correct</p>
+                    </div>
+                    <div class="accuracy-card fusion-card">
+                        <h4>FusionX (Cross-Attention)</h4>
+                        <div class="accuracy-value" id="fusionAccuracy">0%</div>
+                        <p class="accuracy-label">Coordination Accuracy</p>
+                        <p class="games-count" id="fusionGames">0/0 correct</p>
+                    </div>
+                </div>
+
+                <!-- Image Results -->
+                <div class="results-grid">
+                    <!-- Baseline Results -->
+                    <div class="system-results">
+                        <h4>Baseline System</h4>
+                        <div id="baselineImages" class="image-results-grid"></div>
+                        <p class="selection-result" id="baselineResult"></p>
+                    </div>
+                    
+                    <!-- FusionX Results -->
+                    <div class="system-results">
+                        <h4>FusionX System</h4>
+                        <div id="fusionImages" class="image-results-grid"></div>
+                        <p class="selection-result" id="fusionResult"></p>
+                    </div>
+                </div>
+
+                <!-- Similarity Chart -->
+                <div class="chart-section">
+                    <h4>Similarity Scores</h4>
+                    <canvas id="similarityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Metrics Tab -->
+    <section id="metrics-tab" class="tab-content">
+        <div class="container">
+            <h2 class="section-title">Evaluation Metrics & System Architecture</h2>
+
+            <!-- System Architecture - Detailed -->
+            <div class="architecture-section">
+                <h3>System Architecture</h3>
+                
+                <!-- Main Architecture Flow -->
+                <div class="arch-main-flow">
+                    <!-- Input Encoders -->
+                    <div class="arch-column">
+                        <div class="arch-box encoder image-encoder">
+                            <h4>Image Encoder</h4>
+                            <p class="model-name">CLIP ViT-B/32</p>
+                            <div class="arch-details">
+                                <p>• Vision Transformer</p>
+                                <p>• Patch size: 32×32</p>
+                                <p>• Pre-trained frozen</p>
+                            </div>
+                            <span class="dim-label">Output: 512-dim</span>
+                        </div>
+                    </div>
+
+                    <div class="arch-arrow-right">→</div>
+
+                    <!-- Fusion Layer -->
+                    <div class="arch-column fusion-column">
+                        <div class="arch-box fusion-layer">
+                            <h4>Cross-Attention Fusion Layer</h4>
+                            <p class="fusion-type">Symmetric Multi-Head Attention</p>
+                            <div class="fusion-components">
+                                <div class="fusion-component">
+                                    <strong>Input Projections</strong>
+                                    <p>Image: 512 → 512</p>
+                                    <p>Text: 768 → 512</p>
+                                </div>
+                                <div class="fusion-component">
+                                    <strong>Cross-Attention</strong>
+                                    <p>8 attention heads</p>
+                                    <p>Hidden dim: 512</p>
+                                    <p>Dropout: 0.2</p>
+                                </div>
+                                <div class="fusion-component">
+                                    <strong>Feed-Forward</strong>
+                                    <p>512 → 1024 → 512</p>
+                                    <p>Layer Norm + GELU</p>
+                                </div>
+                                <div class="fusion-component">
+                                    <strong>Output Projection</strong>
+                                    <p>512 → 256</p>
+                                    <p>Layer Norm</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="arch-arrow-left">←</div>
+
+                    <!-- Text Encoder -->
+                    <div class="arch-column">
+                        <div class="arch-box encoder text-encoder">
+                            <h4>Text Encoder</h4>
+                            <p class="model-name">BERT-base-uncased</p>
+                            <div class="arch-details">
+                                <p>• Transformer encoder</p>
+                                <p>• [CLS] token embedding</p>
+                                <p>• Pre-trained frozen</p>
+                            </div>
+                            <span class="dim-label">Output: 768-dim</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output -->
+                <div class="arch-output-section">
+                    <div class="arch-arrow-down">↓</div>
+                    <div class="arch-box output-space">
+                        <h4>Unified Multimodal Space</h4>
+                        <p>Shared 256-dimensional representation</p>
+                        <span class="dim-label">256-dim embeddings</span>
+                    </div>
+                </div>
+
+                <!-- Model Stats -->
+                <div class="model-stats">
+                    <div class="stat-item">
+                        <strong>Total Parameters:</strong> 109.5M
+                    </div>
+                    <div class="stat-item">
+                        <strong>Trainable Parameters:</strong> 2.36M (2.15%)
+                    </div>
+                    <div class="stat-item">
+                        <strong>Frozen Parameters:</strong> 107.1M (97.85%)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Training Progress Charts -->
+            <div class="charts-section">
+                <h3>Training Progress</h3>
+                <div id="trainingChartsContainer" class="training-charts">
+                    <!-- Charts will be loaded here -->
+                    <p class="loading-text">Loading training charts...</p>
+                </div>
+            </div>
+
+            <!-- Metrics Grid -->
+            <div class="metrics-grid">
+                <!-- Cross-Modal Retrieval -->
+                <div class="metric-card">
+                    <h3>Cross-Modal Retrieval</h3>
+                    <div class="metric-rows">
+                        <div class="metric-row">
+                            <span>Recall@1</span>
+                            <strong id="r1Metric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Recall@5</span>
+                            <strong id="r5Metric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Recall@10</span>
+                            <strong id="r10Metric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Modality Gap</span>
+                            <strong id="gapMetric">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Referential Game Performance -->
+                <div class="metric-card highlight">
+                    <h3>Referential Game Performance</h3>
+                    <div class="metric-rows">
+                        <div class="metric-row">
+                            <span>Baseline Accuracy</span>
+                            <strong id="baselineGameMetric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>FusionX Accuracy</span>
+                            <strong id="fusionGameMetric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Improvement</span>
+                            <strong id="improvementMetric" class="improvement">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Statistical Significance</span>
+                            <strong id="pValueMetric">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Training Statistics -->
+                <div class="metric-card">
+                    <h3>Training Statistics</h3>
+                    <div class="metric-rows">
+                        <div class="metric-row">
+                            <span>Final Loss</span>
+                            <strong id="lossMetric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Epochs</span>
+                            <strong id="epochsMetric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Best Val Loss</span>
+                            <strong id="bestLossMetric">-</strong>
+                        </div>
+                        <div class="metric-row">
+                            <span>Trainable Params</span>
+                            <strong>2.36M</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Evaluation Results Charts -->
+            <div class="charts-section">
+                <h3>Evaluation Results</h3>
+                <div id="evaluationChartsContainer" class="evaluation-charts">
+                    <p class="loading-text">Loading evaluation charts...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>FUSION-X: Symmetric Cross-Attention Fusion for Multi-Agent Communication</p>
+            <p>Final Year Project 2021/2030 - Sachini Wewalwala</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

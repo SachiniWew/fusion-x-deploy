@@ -1,0 +1,19 @@
+venv/
+__pycache__/
+*.pyc
+
+
+# Images & Data
+data/
+train2017.zip
+uploads/
+*.jpg
+*.jpeg
+*.png
+*.zip
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.DS_Store
